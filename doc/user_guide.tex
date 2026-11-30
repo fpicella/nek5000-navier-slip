@@ -46,6 +46,27 @@ were prepared with the help of Anthropic's Claude Opus~5.5. The author designed 
 checked the derivations and every result against the exact solutions and the reference data, and
 takes full responsibility for the content.
 
+\begin{center}
+\fbox{\begin{minipage}{0.92\textwidth}
+\textbf{The method in five ideas}
+\begin{enumerate}
+\item The Navier condition is a \emph{friction law}: the wall pulls back on the fluid with a
+  tangential force $(\mu/\lambda)\bu_t$ per unit area (\S\ref{sec:bc}).
+\item In the weak form, a prescribed traction is a \emph{natural} boundary condition. The friction
+  therefore becomes a boundary integral $(\mu/\lambda)\int_\Gamma\bu\cdot\bv\,\dd\Gamma$, a Robin term,
+  and needs no derivative of the velocity at the wall (\S\ref{sec:weak}).
+\item The stress formulation is used because its natural boundary term is the full traction
+  $2\mu\bS\cdot\bn$. This is what contains the curvature term on curved walls, so the
+  curvature comes for free (\S\ref{sec:weak}).
+\item With Gauss--Lobatto--Legendre quadrature the Robin term is a \emph{diagonal} matrix on the wall
+  nodes: one number per node, $(\mu/\lambda)w_i$ (\S\ref{sec:discrete}).
+\item Adding this diagonal to the velocity Helmholtz operator makes the friction \emph{implicit}:
+  any slip length runs with the time step of the no-slip case. That is the only change to the
+  Nek5000 core (\S\ref{sec:impl}).
+\end{enumerate}
+\end{minipage}}
+\end{center}
+
 \tableofcontents
 
 %======================================================================
@@ -307,6 +328,65 @@ makenek <case>
 \end{lstlisting}
 \code{cylinder2d/build.sh} does both steps for the cylinder case, and \code{cylinder2d/cyl.usr} is a
 complete, commented example.
+
+\subsection{Step by step: a first slip computation}\label{sec:tutorial}
+
+The quickest way to learn the code is to run the cylinder case and then change it. Each step below
+says what to check before going on.
+\begin{enumerate}
+\item \textbf{Get a dedicated Nek5000 and patch it.}
+\begin{lstlisting}
+git clone https://github.com/Nek5000/Nek5000.git && cd Nek5000
+git checkout ff73775
+python3 /path/to/nek5000-navier-slip/src/apply_robin_patch.py core/subs1.f
+\end{lstlisting}
+  \emph{Check}: the script prints \code{patched .../core/subs1.f}, and \code{already patched} if you run
+  it again.
+\item \textbf{Build and run the cylinder.}
+\begin{lstlisting}
+cd nek5000-navier-slip/cylinder2d
+./build.sh /path/to/Nek5000
+./run.sh 4          # Re = 20, Kn = 0.1, about 10 minutes on 4 cores
+\end{lstlisting}
+\item \textbf{Read the logfile.} The slip module writes two lines at start-up:
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+ nslip: bid  1  faces     40  slip length  5.00000E-02
+ nslip: bid  1  Robin term on; mu/lambda, wall measure =  1.0000000E+00  3.1415927E+00
+\end{lstlisting}
+  \emph{Check}: the number of faces is the number of element faces on the cylinder. The slip length is
+  $\lambda=Kn\,a=0.1\times0.5$, in mesh units. The friction coefficient is $\mu/\lambda=(1/Re)/\lambda$,
+  and the wall measure is the perimeter $2\pi a=\pi$. A wrong wall measure means that the wrong faces
+  were selected.
+\item \textbf{Check the condition itself.} The column \code{res\_navier} of \code{cyl\_drag.dat} is
+  $\max|\bu_t-2\lambda(\bS\cdot\bn)_t|$, computed from the solution, independently of the way the
+  condition was imposed. Here it is about $10^{-7}$, against slip velocities of about $0.3$
+  (column \code{us\_max}). It decreases spectrally when $N$ is increased.
+\item \textbf{Check a number.} At steady state the last line of \code{cyl\_drag.dat} gives
+  $C_d=1.9201$ (table of \code{cylinder2d/README.md} for other $Kn$).
+\item \textbf{Change the slip.} Set \code{userParam01} in \code{cyl.par} to the new $Kn$ ($0$: no
+  slip; negative: shear free). Do not change the time step. Above $Re\approx47$, set
+  \code{userParam06 = 0.1} to start the shedding.
+\item \textbf{Move to your own geometry.} Copy the calls of \S\ref{sec:impl} into your \code{.usr} file,
+  label the slip walls \code{W} in the mesh, set \code{stressFormulation = yes}, and repeat
+  steps 3 and 4.
+\end{enumerate}
+
+\subsection{Common pitfalls}\label{sec:pitfalls}
+\begin{description}
+\item[The run aborts in the set-up, or the slip has no effect.] Check that the case uses the stress
+  formulation (\code{stressFormulation = yes}, \code{lx1m = lx1} in \code{SIZE}), and that the
+  Nek5000 tree used by \code{makenek} is the patched one. An unpatched tree compiles, but
+  \code{ifrobin} then has no effect and the wall is shear free.
+\item[The slip is too strong or too weak.] The slip length is in mesh units: $\lambda=Kn\,a$, not
+  $Kn\,d$. The viscosity is taken from the \code{.par} file, where a negative value means $-Re$.
+\item[Non-zero traction in \code{userbc}.] On \code{shl} faces, \code{trn}, \code{tr1} and \code{tr2}
+  are an applied traction that adds to the friction. They must be zero.
+\item[Faces called in the wrong routine.] \code{nslip\_faces} must be called in \code{usrdat2}, before
+  Nek5000 builds the masks. \code{nslip\_coef} must be called in \code{usrdat3}, once the geometry and
+  the \code{area} array are final.
+\item[A slip length of zero.] It is treated as a no-slip wall (\code{W}), not as an infinite
+  friction. A negative value gives a shear-free wall.
+\end{description}
 
 \subsection{nekStab}\label{sec:nekstab}
 
