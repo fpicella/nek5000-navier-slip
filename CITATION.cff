@@ -1,16 +1,23 @@
 cff-version: 1.2.0
 message: >-
-  If you use this code, please cite the article below (preferred citation)
-  and, if possible, this repository.
-title: "nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls in Nek5000"
+  If you use this code, please cite the archived version below and the article
+  given as preferred citation.
+title: "nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls for Nek5000"
 type: software
+version: 1.0.0
+date-released: 2026-12-01
+# doi: 10.5281/zenodo.XXXXXXX   (concept DOI, to be added once Zenodo has minted it)
+repository-code: "https://github.com/fpicella/nek5000-navier-slip"
+url: "https://fpicella.github.io/nek5000-navier-slip/"
 authors:
   - family-names: Picella
     given-names: Francesco
-    affiliation: "Institut Jean le Rond d'Alembert, Sorbonne Université, CNRS"
+    affiliation: "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
 license: BSD-3-Clause
 keywords:
   - Nek5000
+  - nekStab
   - spectral element method
   - Navier slip
   - partial slip

@@ -22,3 +22,8 @@ legendre2009/rerun_2026-10-08/runs/
 legendre2009/jobs_*.txt
 legendre2009/queue/
 legendre2009/logs/
+
+# cylinder2d run outputs
+cylinder2d/cyl_drag.dat
+cylinder2d/.state
+cylinder2d/cyl.nek5000

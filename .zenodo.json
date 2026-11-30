@@ -1,0 +1,31 @@
+{
+  "title": "nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls for Nek5000",
+  "upload_type": "software",
+  "description": "<p>An implicit Navier (partial-slip) boundary condition for the spectral-element code Nek5000, exact on curved walls, in two and three dimensions. It consists of a Fortran module included by the user file and a patch of about 30 lines to core/subs1.f, applied once before compilation, which adds the slip friction to the velocity Helmholtz operator: any slip length runs with the time step of the no-slip case. The archive contains a ready-to-run 2D cylinder case, a nekStab-compatible version of the nekStab cylinder tutorial, a verification suite against exact solutions with automated tests, and the full comparison with Legendre, Lauga &amp; Magnaudet (2009, J. Fluid Mech. 633, 437-447).</p>",
+  "creators": [
+    {
+      "name": "Picella, Francesco",
+      "affiliation": "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert"
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "Nek5000",
+    "nekStab",
+    "spectral element method",
+    "Navier slip",
+    "partial slip",
+    "superhydrophobic surfaces",
+    "cylinder wake",
+    "hydrodynamic stability"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1017/S0022112009008015",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    }
+  ],
+  "access_right": "open"
+}

@@ -1,0 +1,44 @@
+#
+# nekStab cylinder tutorial (Re = 100, mesh 1cyl: 1996 elements, N = 5) with a
+# Navier slip wall on the cylinder: slip length lambda = Kn*a, a = D/2 = 0.5.
+# Same steps as the original tutorial (see README.md):
+#   1) userParam01 = 2    Newton base flow from BFRe40_1cyl0.f00001 -> BF_1cyl0.f00001
+#   2) userParam01 = 3.1  direct eigenvalues from BF_1cyl0.f00001 -> Spectre_NSd.dat
+#   3) userParam01 = 0    DNS from the base flow (endTime = 500)
+#
+[GENERAL]
+startFrom = BFRe40_1cyl0.f00001
+#startFrom = BF_1cyl0.f00001
+
+stopAt = endTime
+endTime = 1
+#endTime = 500
+
+# Choose the operation mode :
+userParam01 = 2 # Base Flow computation (Newton method)
+#userParam01 = 3.1 # Eigenvalue computation (Krylov method)
+#userParam01 = 0 # DNS
+
+# slip: Navier slip length on the cylinder
+userParam16 = 0.2 # Kn = lambda/a (> 0 slip, 0 no-slip, < 0 shear-free)
+
+dt = 0 # 0 to variable time steppe
+variableDt = yes # compute a value to match taget Co
+timeStepper = bdf3 # 3rd order
+targetCFL = 0.5 # CFL limit
+
+writeControl = runTime
+writeInterval = 20. # write to disk interval
+
+[PROBLEMTYPE]
+stressFormulation = yes # slip: required by the 'shl' wall + Robin term
+
+[PRESSURE]
+residualTol = 1.0E-06 # tolerance to Pressure solver
+residualProj = no
+
+[VELOCITY]
+residualTol = 1.0E-06 # tolerance to Helmholtz solver
+residualProj = no
+density = 1.0 # do not change
+viscosity = -100.0 # Reynolds number (given as negative value)

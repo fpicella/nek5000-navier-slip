@@ -1,0 +1,237 @@
+! -----------------------------------------------------------------------
+!     nekStab cylinder tutorial with a Navier slip wall on the cylinder.
+!     Identical to nekStab/tutorials/cylinder/1cyl.usr except for the lines
+!     marked "slip": the cylinder faces ('W  ') become 'shl' (u.n = 0, zero
+!     traction) and the implicit Robin term (mu/lambda)*area is added to the
+!     velocity operator by the patched Nek5000 (patch/apply_robin_patch.py),
+!     with lambda = Kn*a, a = 0.5, Kn = userParam16 (> 0 slip, 0 no-slip,
+!     < 0 shear-free).  The same condition holds for the base flow, the
+!     perturbations and the adjoint.  Needs stressFormulation = yes (par)
+!     and lx1m = lx1 (SIZE).
+! -----------------------------------------------------------------------
+      subroutine userchk
+      include 'SIZE'
+      include 'TOTAL'
+
+      if (istep.eq.0) call slip_report   ! slip: Cd, Cl, Navier residual of the initial field
+      call nekStab
+      call hpts
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine nekStab_usrchk
+      include 'SIZE'
+      include 'TOTAL'
+
+      if (istep.eq.0) then !change defaults
+
+        k_dim = 90 ; call bcast(k_dim,isize)
+        schur_tgt = 0 ; call bcast(schur_tgt,isize)
+        maxmodes = 2 ; call bcast(maxmodes,isize)
+        ifres = .false. ; call bcast(ifres,lsize)
+        ifvor = .false. ; call bcast(ifvor,lsize)
+        ifdyntol = .true. ; call bcast(ifdyntol,lsize)
+
+      endif
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine userf (ix,iy,iz,ieg)
+      include 'SIZE'
+      include 'TOTAL'
+      include 'NEKUSE'
+
+      ffx = 0.0d0
+      ffy = 0.0d0
+      ! if(ifto)ffy = temp*0.15d0 !coupling the scalar field
+      ffz = 0.0d0
+
+      call nekStab_forcing(ffx,ffy,ffz,ix,iy,iz,ieg)
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine useric (ix,iy,iz,ieg)
+      include 'SIZE'
+      include 'TOTAL'
+      include 'NEKUSE'
+      integer e
+
+      if (JP.eq.0) then         ! velocity
+         e = gllel(ieg)
+         ux = 1.0d0
+         uy = 0.0d0
+         uz = 0.0d0
+         temp = 0.0d0
+      else                      ! perturbation
+         ux = 0.0d0
+         uy = 0.0d0
+         uz = 0.0d0
+         temp = 0.0d0
+      endif
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine userbc (ix,iy,iz,iside,ieg)
+      include 'SIZE'
+      include 'TOTAL'
+      include 'NEKUSE'
+      integer e
+
+      if (JP.eq.0) then         ! velocity
+         e = gllel(ieg)
+         ux = 1.0d0
+         uy = 0.0d0
+         uz = 0.0d0
+         temp = 0.0d0
+
+         if (x.gt.-1.and.x.lt.1)temp = 1.0d0 !cylinder with T
+
+      else                      ! perturbation
+         ux = 0.0d0
+         uy = 0.0d0
+         uz = 0.0d0
+         temp = 0.0d0
+      endif
+
+      trx = 0.0d0               ! slip: homogeneous traction on 'shl' faces
+      try = 0.0d0
+      trz = 0.0d0
+      trn = 0.0d0
+      tr1 = 0.0d0
+      tr2 = 0.0d0
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine uservp (ix,iy,iz,ieg)
+      include 'SIZE'
+      include 'TOTAL'
+      include 'NEKUSE'
+      udiff = 0.0d0
+      utrans = 0.0d0
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine userq (ix,iy,iz,ieg)
+      include 'SIZE'
+      include 'TOTAL'
+      include 'NEKUSE'
+      qvol = 0.0d0
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine usrdat
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine usrdat2
+      include 'SIZE'
+      include 'TOTAL'
+      integer iel,ifc,nface
+      real tut_slip
+
+      ! this mesh was generatd with genbox
+      ! with only BCs for velicity
+      ! here we chenge outflow to dirichlet if adjoint
+      ! and initilize BCs for scalar field
+
+      call nslip_init                          ! slip
+      call nslip_faces('W  ',1,tut_slip(),nface) ! slip: 'W  ' -> 'shl'
+
+      if (uparam(1)==3.2) then !if adjoint, change BCs
+      do iel = 1,nelt
+      do ifc = 1, 2*ndim
+        if (cbc(ifc,iel,1).eq.'O  ')cbc(ifc,iel,1) = 'v  '
+      enddo
+      enddo
+      endif
+
+      if (ifheat) then
+      cbc(:,:,2) = cbc(:,:,1)
+      do iel = 1,nelt
+       do ifc = 1, 2*ndim
+        if (cbc(ifc,iel,1).eq.'W  ')cbc(ifc,iel,2) = 't  '
+        if (cbc(ifc,iel,1).eq.'shl')cbc(ifc,iel,2) = 't  ' ! slip
+        if (cbc(ifc,iel,1).eq.'v  ')cbc(ifc,iel,2) = 't  '
+      enddo
+      enddo
+      endif
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine usrdat3
+      include 'SIZE'
+      include 'TOTAL'
+      real tut_slip
+
+      call nslip_coef(1,tut_slip())            ! slip: Robin coefficient
+
+      return
+      end
+! -----------------------------------------------------------------------
+      real function tut_slip()
+!     slip: slip length lambda = Kn*a (a = 0.5), Kn = userParam16;
+!     0 no-slip, -1 (any Kn < 0) shear-free
+      include 'SIZE'
+      include 'TOTAL'
+
+      tut_slip = 0.0
+      if (uparam(16).gt.0.0) tut_slip =  0.5*uparam(16)
+      if (uparam(16).lt.0.0) tut_slip = -1.0
+
+      return
+      end
+! -----------------------------------------------------------------------
+      subroutine slip_report
+!     slip: Cd, Cl of the cylinder (boundary ID 1), slip velocity range and
+!     Navier residual max|u_t - 2 lambda (S.n)_t| of the current field;
+!     one line appended to cyl_bf.dat: Re Kn Cd Cd_p Cd_v Cl us_min us_max res
+      include 'SIZE'
+      include 'TOTAL'
+      common /nslipw/ nslut(lx1*ly1*lz1*lelv),nslwm(lx1*ly1*lz1*lelv)
+      real nslut,nslwm
+      real x0(3),slip,tut_slip,utmax,rmax,usmax,usmin,ustr,visc
+      integer bids(1),iobj,i,n
+      data x0 /3*0.0/
+
+      bids(1) = 1
+      call create_obj(iobj,bids,1)
+      call torque_calc(2.0,x0,.false.,.false.)   ! Cd = 2 Fx (D = U = 1)
+
+      slip = tut_slip()
+      call nslip_diag(1,slip,utmax,rmax)
+      n = lx1*ly1*lz1*nelv
+      usmax = -1.0e30
+      usmin =  1.0e30
+      do i=1,n
+         if (nslwm(i).gt.0.5) then
+            ustr = nslut(i)                   ! front -> rear
+            if (ym1(i,1,1,1).lt.0.0) ustr = -ustr
+            usmax = max(usmax,ustr)
+            usmin = min(usmin,ustr)
+         endif
+      enddo
+      usmax = glmax(usmax,1)
+      usmin = glmin(usmin,1)
+      visc  = cpfld(1,1)
+      if (visc.lt.0.0) visc = -1.0/visc
+
+      if (nio.eq.0) write(6,'(a,1p6e16.8)')
+     $   ' slip_report Cd Cl us_min us_max res utmax',
+     $   dragx(1),dragy(1),usmin,usmax,rmax,utmax
+      if (nid.eq.0) then
+         open(unit=72,file='cyl_bf.dat',position='append')
+         write(72,'(1p9e18.10)') 1.0/visc,uparam(16),dragx(1),
+     $      dragpx(1),dragvx(1),dragy(1),usmin,usmax,rmax
+         close(72)
+      endif
+
+      return
+      end
+! -----------------------------------------------------------------------
+      include 'navier_slip.f'   ! slip: Navier-slip module (case/navier_slip.f)

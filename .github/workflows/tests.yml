@@ -1,0 +1,39 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  quick:
+    # file consistency, Robin patch on a pristine Nek5000, shipped data
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python dependencies
+        run: pip install numpy matplotlib scipy
+      - name: Nek5000 (pristine clone)
+        run: git clone --quiet https://github.com/Nek5000/Nek5000.git $HOME/Nek5000 && git -C $HOME/Nek5000 checkout --quiet ff73775
+      - name: Level 0
+        run: NEK5000=$HOME/Nek5000 python3 tests/run_tests.py --quick
+  verification:
+    # builds the verification case at N = 7 and 9 and runs six exact-solution tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilers, MPI, Python
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gfortran libopenmpi-dev openmpi-bin
+          pip install numpy matplotlib scipy
+      - name: Nek5000 and its tools
+        run: |
+          git clone --quiet https://github.com/Nek5000/Nek5000.git $HOME/Nek5000
+          git -C $HOME/Nek5000 checkout --quiet ff73775
+          cd $HOME/Nek5000/tools && ./maketools genmap gencon
+      - name: Levels 0 and 1
+        run: NEK5000=$HOME/Nek5000 NPROCS=4 python3 tests/run_tests.py
+      - name: Logs on failure
+        if: failure()
+        run: tail -n 40 verification/runs/*/run.log verification/build_N*/build.log || true
