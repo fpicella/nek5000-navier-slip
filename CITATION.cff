@@ -5,8 +5,15 @@ message: >-
 title: "nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls for Nek5000"
 type: software
 version: 1.0.0
-date-released: 2026-12-01
-# doi: 10.5281/zenodo.XXXXXXX   (concept DOI, to be added once Zenodo has minted it)
+date-released: 2026-11-30
+doi: 10.5281/zenodo.24685673
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24685673
+    description: Concept DOI (all versions)
+  - type: doi
+    value: 10.5281/zenodo.24685674
+    description: Version 1.0.0
 repository-code: "https://github.com/fpicella/nek5000-navier-slip"
 url: "https://fpicella.github.io/nek5000-navier-slip/"
 authors:

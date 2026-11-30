@@ -1,5 +1,7 @@
 # Navier slip on curved walls in Nek5000
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24685673.svg)](https://doi.org/10.5281/zenodo.24685673)
+
 An implicit Navier (partial-slip) boundary condition for the spectral-element code
 [Nek5000](https://github.com/Nek5000/Nek5000), exact on curved walls, with:
 
@@ -24,7 +26,9 @@ the slip friction is treated implicitly, so any slip length runs with the usual 
 Please cite the archived version of the code,
 
 > F. Picella, *nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls for
-> Nek5000*, Zenodo (2026), doi:[to come]
+> Nek5000*, version 1.0.0, Zenodo (2026), [doi:10.5281/zenodo.24685674](https://doi.org/10.5281/zenodo.24685674)
+>
+> (all versions: [doi:10.5281/zenodo.24685673](https://doi.org/10.5281/zenodo.24685673))
 
 and, for the method,
 
