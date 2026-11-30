@@ -27,3 +27,11 @@ legendre2009/logs/
 cylinder2d/cyl_drag.dat
 cylinder2d/.state
 cylinder2d/cyl.nek5000
+
+# LaTeX build products of the user guide
+doc/*.aux
+doc/*.log
+doc/*.out
+doc/*.toc
+doc/*.blg
+doc/*.bbl

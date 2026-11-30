@@ -3,6 +3,7 @@
 An implicit Navier (partial-slip) boundary condition for the spectral-element code
 [Nek5000](https://github.com/Nek5000/Nek5000), exact on curved walls, with:
 
+- a short [user's guide](doc/user_guide.pdf) with the mathematics and the logic of the implementation;
 - a ready-to-run test case: 2D flow past a circular cylinder;
 - the same condition in [nekStab](https://github.com/nekStab/nekStab) (base flows, eigenmodes, DNS);
 - a verification suite against exact solutions, with automated tests;
@@ -45,6 +46,7 @@ Validation figures and results online: <https://fpicella.github.io/nek5000-navie
 | [`nekstab_cylinder/`](nekstab_cylinder) | the nekStab cylinder tutorial (Re = 100) with a slip wall: Newton base flow, leading eigenvalues and DNS, with reference eigenvalues |
 | [`verification/`](verification) | exact-solution tests on an annulus (Stokes, decaying Navier–Stokes mode, slip Couette, in 2D and 3D): case file, run generator, plotting scripts, summary data and figures |
 | [`legendre2009/`](legendre2009) | the comparison with Legendre *et al.* (2009): 122 runs from Re = 5.5 to 800, summary tables, digitised reference curves, figures and scripts; plus an independent re-run of the Re = 20 sweep (October 2026) |
+| [`doc/`](doc) | **[user's guide (PDF)](doc/user_guide.pdf)**: the condition, its weak form, the discretisation and implicit treatment, the code, and how to use it in a new case |
 | [`tests/`](tests) | automated tests built from the verification suite and the cylinder case |
 
 ## Installation

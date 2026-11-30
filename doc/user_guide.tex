@@ -1,0 +1,358 @@
+\documentclass[11pt,a4paper]{article}
+% User's guide of nek5000-navier-slip.  Build: pdflatex user_guide; bibtex user_guide; pdflatex x2
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,bm,booktabs,graphicx,xcolor,microtype}
+\usepackage{listings}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks,linkcolor=black,citecolor=black,urlcolor=blue!50!black]{hyperref}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces,frame=single,
+  framesep=4pt,rulecolor=\color{black!30},xleftmargin=4pt,xrightmargin=4pt}
+\newcommand{\bu}{\bm{u}}
+\newcommand{\bv}{\bm{v}}
+\newcommand{\bn}{\bm{n}}
+\newcommand{\bS}{\mathsf{S}}
+\newcommand{\bsig}{\bm{\sigma}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\textbf{nek5000-navier-slip}\\[4pt]
+\large An implicit Navier slip condition on curved walls for Nek5000\\User's guide, version 1.0.0}
+\author{Francesco Picella\\[2pt]
+\small Sorbonne Universit\'e, CNRS, Institut Jean Le Rond d'Alembert, F-75005 Paris, France}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This guide describes how a Navier (partial-slip) boundary condition is imposed in the
+spectral-element code Nek5000 \citep{patera1984,deville2002}: the condition and its traction form,
+the weak formulation that turns it into a Robin term, its discretisation at the Gauss--Lobatto--Legendre
+nodes, its implicit treatment in the velocity Helmholtz solver, and the code that implements it.
+The same approach was used by \citet{picella2019} for the flat walls of a channel; the present code
+extends it to walls of arbitrary shape, where the shear stress contains a curvature term, and to the
+stability toolbox nekStab \citep{frantz2023}. The last sections summarise the verification, give
+the steps to use the code in a new case, and list its limitations.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{The Navier condition}\label{sec:bc}
+
+Let $\Gamma$ be a solid wall with unit normal $\bn$ pointing into the fluid, and let
+$\bS=\tfrac12(\nabla\bu+\nabla\bu^{\mathsf T})$ be the rate-of-strain tensor. The Navier condition
+\citep{lauga2003,rothstein2010} states that the fluid does not cross the wall and slips along it with a
+velocity proportional to the tangential shear:
+\begin{equation}
+  \bu\cdot\bn = 0, \qquad \bu_t = 2\lambda\,(\bS\cdot\bn)_t \qquad\text{on }\Gamma,
+  \label{eq:navier}
+\end{equation}
+where the index $t$ denotes the tangential part, $\bm{a}_t=\bm{a}-(\bm{a}\cdot\bn)\bn$, and
+$\lambda\ge0$ is the slip length. The limit $\lambda=0$ is the no-slip wall and
+$\lambda\to\infty$ the shear-free wall. For a body of size $a$ the slip is measured by
+$Kn=\lambda/a$; for the circular cylinder of the test cases $a$ is the radius.
+
+\paragraph{Traction form.} With the Newtonian stress $\bsig=-p\,\mathsf I+2\mu\bS$ and
+$\bn_{\mathrm{out}}=-\bn$ the normal pointing out of the fluid (Nek5000's convention), the traction
+exerted by the wall on the fluid is $\bm{t}=\bsig\cdot\bn_{\mathrm{out}}$. Its tangential part is
+$\bm{t}_t=-2\mu(\bS\cdot\bn)_t$, so that \eqref{eq:navier} is equivalent to
+\begin{equation}
+  \bu\cdot\bn=0,\qquad \bm{t}_t = -\frac{\mu}{\lambda}\,\bu_t \qquad\text{on }\Gamma:
+  \label{eq:traction}
+\end{equation}
+the wall exerts a friction proportional to the slip velocity, with coefficient $\mu/\lambda$.
+This form is the one used in the implementation.
+
+\paragraph{Flat walls.} On a flat wall $y=0$ with the fluid in $y>0$,
+$2(\bS\cdot\bn)_t=(\partial u/\partial y,\,0,\,\partial w/\partial y)$ and \eqref{eq:navier} reduces to
+the familiar $u=\lambda\,\partial u/\partial y$, $w=\lambda\,\partial w/\partial y$, $v=0$.
+This is the condition used by \citet{picella2019,picella2020} on the walls of a channel.
+
+\paragraph{Curved walls.} On a circular cylinder of radius $a$, in polar coordinates with
+$u_r=0$ at $r=a$ and $\bn=\bm{e}_r$,
+\begin{equation}
+  2(\bS\cdot\bn)_\theta = r\frac{\partial}{\partial r}\Big(\frac{u_\theta}{r}\Big)
+  = \frac{\partial u_\theta}{\partial r}-\frac{u_\theta}{a},
+  \qquad\text{so}\qquad
+  u_\theta=\lambda\Big(\frac{\partial u_\theta}{\partial r}-\frac{u_\theta}{a}\Big)\quad\text{at } r=a .
+  \label{eq:polar}
+\end{equation}
+The term $-u_\theta/a$ comes from the curvature of the wall. It is part of the frame-invariant
+condition \citep[eq.~2.2]{legendre2009}; the flat-wall formula $\bu_t=\lambda\,\partial\bu_t/\partial n$
+misses it, with an error of relative order $\lambda/a$ in the slip velocity.
+
+%======================================================================
+\section{Weak formulation: the slip as a Robin term}\label{sec:weak}
+
+Nek5000 solves the momentum equation in weak form. In the stress formulation, the viscous term
+tested with a velocity test function $\bv$ reads, after integration by parts,
+\begin{equation}
+  -\int_\Omega \bv\cdot\nabla\cdot(2\mu\bS)\,\dd\Omega
+  = \int_\Omega 2\mu\,\bS(\bu):\bS(\bv)\,\dd\Omega
+  - \int_{\partial\Omega} \bv\cdot(2\mu\bS\cdot\bn_{\mathrm{out}})\,\dd\Gamma .
+  \label{eq:ibp}
+\end{equation}
+On the slip wall the velocity space is restricted to $\bu\cdot\bn=\bv\cdot\bn=0$: the no-penetration
+condition is essential (imposed on the space), and the tangential stress is natural (it enters through
+the boundary integral). The pressure term contributes $p\,\bv\cdot\bn=0$ on $\Gamma$, so only the
+tangential traction remains, and \eqref{eq:traction} gives
+\begin{equation}
+  -\int_\Gamma \bv\cdot\bm{t}\,\dd\Gamma = \frac{\mu}{\lambda}\int_\Gamma \bu\cdot\bv\,\dd\Gamma .
+  \label{eq:robin}
+\end{equation}
+The Navier condition therefore adds to the left-hand side of the momentum equation a symmetric,
+positive boundary ``mass'' term: a Robin condition. Three properties follow.
+\begin{enumerate}
+\item \emph{The curvature term is built in.} The boundary integral of \eqref{eq:ibp} involves the full
+  stress $2\mu\bS\cdot\bn$, so the term $-u_\theta/a$ of \eqref{eq:polar} is produced by the
+  discretisation itself; nothing curvature-specific is coded. This is the reason for using the stress
+  formulation rather than the Laplacian form $\nu\nabla^2\bu$, whose natural boundary term is
+  $\nu\,\partial\bu/\partial n$.
+\item \emph{The limits are regular.} As $\lambda\to\infty$ the term vanishes and the shear-free wall is
+  recovered. As $\lambda\to0$ it acts as a penalty that drives $\bu_t$ to zero; in practice $\lambda=0$
+  is treated as a Dirichlet wall.
+\item \emph{The operator stays symmetric positive definite.} The term \eqref{eq:robin} adds to the
+  coercivity of the viscous form, so the velocity solver keeps its structure, and the adjoint of the
+  linearised operator satisfies the same Robin condition (\S\ref{sec:nekstab}).
+\end{enumerate}
+This weak treatment of slip conditions is classical in finite elements \citep{verfurth1987}.
+
+%======================================================================
+\section{Discretisation in Nek5000}\label{sec:discrete}
+
+\subsection{The boundary term at the GLL nodes}
+
+In each spectral element the velocity is expanded on Lagrange polynomials of degree $N$ based on the
+Gauss--Lobatto--Legendre (GLL) nodes, and integrals are evaluated by GLL quadrature on the same nodes
+\citep{deville2002}. On a wall face the quadrature of \eqref{eq:robin} is therefore diagonal:
+\begin{equation}
+  \frac{\mu}{\lambda}\int_\Gamma \bu\cdot\bv\,\dd\Gamma \;\approx\;
+  \sum_{i\in\Gamma} \bv_i\cdot R_i\,\bu_i,
+  \qquad R_i=\frac{\mu}{\lambda}\,w_i,
+  \label{eq:Rdiag}
+\end{equation}
+where $w_i$ is the surface quadrature weight of wall node $i$ (the surface Jacobian times the
+product of the one-dimensional GLL weights). Nek5000 stores these weights, face by face, in the
+array \code{area}. A node shared by two wall faces (an element corner in 2D, an edge in 3D) receives
+the sum of its weights on both faces, which is what the assembled integral requires.
+
+\subsection{No penetration on curved walls}
+
+Nek5000's \code{shl} boundary condition imposes $\bu\cdot\bn=0$ on faces of
+any orientation: in the stress formulation, the velocity mask removes, node by node, the component
+along the local face normal, and the tangential components keep a natural (traction) condition,
+supplied by \code{userbc} and set here to zero. Let $\mathsf P_i=\mathsf I-\bn_i\bn_i^{\mathsf T}$ be
+this projection at wall node $i$. Because $R_i$ is isotropic, $\mathsf P_i R_i\,\mathsf P_i = R_i\,\mathsf P_i$:
+the same scalar coefficient, applied to all velocity components, acts only on the tangential
+velocity once the mask has been applied. No rotation to local coordinates is needed in the slip
+module.
+
+\subsection{Implicit treatment in time}
+
+At each time step, Nek5000 advances the velocity with a BDF$k$/EXT$k$ (or OIFS) scheme in which the
+viscous term is implicit. The velocity update is the solution of a Helmholtz problem
+\begin{equation}
+  \Big(\frac{\beta_0}{\Delta t}\,\mathsf B + \mathsf A_\mu + \mathsf R\Big)\,\bu^{n+1} = \bm{f}^{n+1},
+  \label{eq:helm}
+\end{equation}
+with $\mathsf B$ the mass matrix, $\mathsf A_\mu$ the stiffness matrix of the stress formulation and
+$\mathsf R=\mathrm{diag}(R_i)$ the slip friction \eqref{eq:Rdiag}, which is zero away from the slip
+wall. The system is solved by preconditioned conjugate gradients, which only require the
+matrix--vector product. Adding $\mathsf R\bu$ to that product is the only change made to Nek5000.
+The friction is then implicit, at the same time level as the viscous term, and no stability limit
+depends on $\lambda$.
+
+\paragraph{Why not an explicit traction?} The Navier condition can be imposed from the user file
+alone, by prescribing in \code{userbc} the traction $-(\mu/\lambda)\bu_t$ computed from the previous
+velocity. This explicit friction has, at the wall nodes, an eigenvalue of order $R_i/B_{ii}$; with
+$w_i\sim h/N^2$ and $B_{ii}\sim h^2/N^4$ in two dimensions, stability requires
+\begin{equation}
+  \Delta t \lesssim \frac{\lambda\,h}{\nu N^2},
+\end{equation}
+with $h$ the size of the wall elements. For the slip lengths of superhydrophobic surfaces this is
+orders of magnitude below the time step that the flow requires, and it vanishes as $\lambda\to0$.
+The implicit term has no such limit.
+
+\paragraph{Cost.} The Jacobi preconditioner of the velocity solver does not include $\mathsf R$.
+At very small slip lengths ($Kn\approx10^{-4}$) this costs a few percent more iterations, and
+nothing measurable at moderate $Kn$. On the 2D cylinder, the stress formulation with slip costs 15.0\,ms
+per step against 16.6\,ms for Nek5000's default Laplacian formulation without slip (4 cores).
+
+%======================================================================
+\section{Implementation}\label{sec:impl}
+
+The implementation has two parts: a patch to one core routine, applied once per Nek5000 tree, and a
+Fortran module included by the user file. Both are in \code{src/}.
+
+\subsection{The core patch}
+
+\code{src/apply\_robin\_patch.py} edits \code{core/subs1.f}. It appends the routine
+\begin{lstlisting}
+      subroutine axhm_robin (au1,au2,au3,u1,u2,u3,nel)
+      include 'SIZE'
+      common /robinbc/ rbc(lx1,ly1,lz1,lelv)
+      common /robinbl/ ifrobin
+      logical ifrobin
+      real au1(1),au2(1),au3(1),u1(1),u2(1),u3(1)
+      if (.not.ifrobin) return
+      n = lx1*ly1*lz1*nel
+      call addcol3 (au1,rbc,u1,n)        ! au <- au + rbc*u
+      call addcol3 (au2,rbc,u2,n)
+      if (ldim.eq.3) call addcol3 (au3,rbc,u3,n)
+      return
+      end
+\end{lstlisting}
+and calls it at the end of \code{axhmsf}, the matrix--vector product of the stress-formulation
+Helmholtz operator, for the velocity field (\code{ifield = 1}). The coefficient \code{rbc} holds
+$R_i$ at every velocity node (zero away from the slip wall) and lives in a common block filled by the
+user module. The patch is idempotent (it does nothing on a patched tree) and inactive unless a case
+sets \code{ifrobin}, so unmodified cases run exactly as before. It is still advisable to keep a
+Nek5000 clone dedicated to slip cases.
+
+\subsection{The slip module}
+
+\code{src/navier\_slip.f} is included after the last routine of the \code{.usr} file. It provides
+four routines:
+\begin{description}
+\item[\code{nslip\_init}] (call in \code{usrdat}) switches the Robin term off and clears \code{rbc}.
+\item[\code{nslip\_faces(cbwall,bid,lambda,nface)}] (call in \code{usrdat2}, before the masks are
+  built) gives the faces whose boundary condition is \code{cbwall} the boundary ID \code{bid}, and
+  turns them into \code{shl} faces if $\lambda\neq0$ or into Dirichlet walls \code{W} if $\lambda=0$.
+\item[\code{nslip\_coef(bid,lambda)}] (call in \code{usrdat3}, once the geometry is final) fills
+  \code{rbc} with $(\mu/\lambda)\,w_i$ from the \code{area} array, visiting the face nodes in Nek5000's
+  face ordering, and sets \code{ifrobin}. For $\lambda<0$ it does nothing: the \code{shl} faces with
+  zero traction are then shear free.
+\item[\code{nslip\_diag(bid,lambda,utmax,resmax)}] (optional, in \code{userchk}) computes at every
+  wall node the tangential velocity and the tangential shear of the current field and returns
+  $\max|\bu_t|$ and the residual $\max|\bu_t-2\lambda(\bS\cdot\bn)_t|$ of the Navier condition. This
+  residual is evaluated from the computed derivatives, independently of the weak form, and is the
+  first check of a new case. It converges spectrally with $N$ (table~\ref{tab:verif}).
+\end{description}
+The viscosity is read from the \code{.par} file (\code{viscosity}, negative values meaning $-Re$);
+the slip length is in the units of the mesh.
+
+\subsection{Using it in a case}
+
+The case must use the stress formulation (\code{stressFormulation = yes} in the \code{.par} file),
+which in Nek5000 requires the P$_N$--P$_{N-2}$ discretisation (\code{lx2 = lx1-2}) and
+\code{lx1m = lx1} in \code{SIZE}. With the slip wall labelled \code{W} in the mesh, the user file
+contains:
+\begin{lstlisting}
+      subroutine userbc(ix,iy,iz,iside,eg)    ! on 'shl' faces: zero traction
+      ...
+      trn = 0.0
+      tr1 = 0.0
+      tr2 = 0.0
+      ...
+      subroutine usrdat
+      call nslip_init
+      ...
+      subroutine usrdat2
+      call nslip_faces('W  ',1,slip,nw)       ! slip = lambda (mesh units)
+      ...
+      subroutine usrdat3
+      call nslip_coef(1,slip)
+      ...
+      subroutine userchk
+      call nslip_diag(1,slip,utmax,resmax)    ! optional
+      ...
+c     after the last routine:
+      include 'navier_slip.f'
+\end{lstlisting}
+Several slip walls with different slip lengths are obtained with one \code{bid} per wall. The case is
+compiled with \code{makenek} after the patch:
+\begin{lstlisting}
+python3 src/apply_robin_patch.py $NEK5000/core/subs1.f    # once per tree
+makenek <case>
+\end{lstlisting}
+\code{cylinder2d/build.sh} does both steps for the cylinder case, and \code{cylinder2d/cyl.usr} is a
+complete, commented example.
+
+\subsection{nekStab}\label{sec:nekstab}
+
+nekStab \citep{frantz2023} computes base flows by Newton--Krylov iterations and eigenmodes by Krylov
+methods, using time steppers of the linearised and adjoint equations built on Nek5000's own solvers.
+These solvers go through the same Helmholtz operator \eqref{eq:helm}, so base flows, perturbations
+and adjoint fields all obey the Navier condition, with no change to nekStab. Since $\mathsf R$ is
+symmetric, the adjoint boundary condition is the same Robin condition, as it should be for the
+self-adjoint viscous operator. \code{nekstab\_cylinder/} contains the nekStab cylinder tutorial
+($Re=100$) with a slip wall: at $Kn=0$ it reproduces the no-slip leading eigenvalue of the original
+tutorial to $4\times10^{-5}$ (the difference comes from the traction-free outflow of the stress
+formulation); at $Kn=0.2$ the growth rate drops by 39\,\% and the frequency rises by 39\,\%.
+
+%======================================================================
+\section{Verification and validation}\label{sec:verif}
+
+\paragraph{Exact solutions.} The suite in \code{verification/} uses an annulus $0.5<r<1.5$, with the
+Navier condition on the inner cylinder and Dirichlet conditions on the outer one, and four exact
+solutions: (1) a Stokes flow driven by a translating outer cylinder, whose slip velocity varies
+along the wall; (2) a decaying azimuthal Navier--Stokes mode, for the time accuracy; (3) the circular
+Couette flow $u_\theta=Ar+B/r$, whose slip coefficient contains the curvature term; (4) in 3D, the
+axial Couette flow, which tests the Robin term on the spanwise velocity. Figure~\ref{fig:verif} and
+table~\ref{tab:verif} summarise the results: the errors converge spectrally with $N$ for no-slip,
+slip and shear-free walls, the force and torque on the inner cylinder converge at the same rate, and
+the time error is of second order with BDF2 and of third order with BDF3.
+
+\begin{table}[h]
+\centering
+\caption{Flow (1), Stokes, $8\times2$ elements: maximum velocity error, relative error of the force
+on the inner cylinder, and residual of the Navier condition \eqref{eq:navier} evaluated from the
+computed field.}\label{tab:verif}
+\small
+\begin{tabular}{rrccc}
+\toprule
+$Kn$ & $N$ & $\max|\bu-\bu_{\mathrm{exact}}|$ & force & Navier residual \\
+\midrule
+0.1 & 5  & $9.3\times10^{-4}$  & $5.4\times10^{-4}$ & $2.4\times10^{-3}$ \\
+0.1 & 9  & $4.7\times10^{-7}$  & $2.1\times10^{-6}$ & $4.7\times10^{-6}$ \\
+0.1 & 13 & $5.3\times10^{-10}$ & $6.4\times10^{-9}$ & $9.0\times10^{-9}$ \\
+1   & 13 & $1.7\times10^{-10}$ & $1.8\times10^{-9}$ & $3.0\times10^{-8}$ \\
+shear free & 13 & $3.6\times10^{-11}$ & $1.3\times10^{-9}$ & $1.5\times10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../verification/verif_convergence.png}
+\caption{Convergence to the exact solutions on the annulus: (a, b) $p$-refinement of the velocity
+error and of the force or torque on the inner cylinder; (c) $h$-refinement at $N=4$; (d) time-step
+refinement of the decay rate of flow (2).}\label{fig:verif}
+\end{figure}
+
+\paragraph{Slip cylinder wakes.} \code{legendre2009/} reproduces the 122 simulations of
+\citet{legendre2009}, from $Re=5.5$ to $800$. At $Re=20$ the drag is $C_d=2.0314$ without slip
+(2.045 in \citet{dennis1970}) and $1.3286$ for a shear-free wall; the normalised drag
+$C_d(Kn)/C_d(0)$ agrees with their figure~2a to within 0.002 (0.005 at $Kn=1$), the separation
+boundary to within 2--4\,\%, and the shear-free drag to three digits. The critical slip length for
+the suppression of vortex shedding is lower than theirs at the largest Reynolds numbers (at
+$Re=800$, $Kn_c=0.31$ against 0.52); our results are mesh-converged, and the data needed to examine
+the difference are in the repository.
+
+\paragraph{Automated tests.} \code{tests/run\_tests.py} checks that the patch applies to an
+unmodified Nek5000 and is idempotent, rebuilds the verification case at $N=7$ and $9$, and compares six
+cases with the shipped results; an optional level reruns the cylinder at $Re=20$, $Kn=0.1$, which
+must give $C_d=1.9201$. The first two levels run in GitHub Actions on every push.
+
+%======================================================================
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}
+\item Constant viscosity and an isotropic slip length. Both are easy to lift: \code{rbc} may vary from
+  node to node, and an anisotropic slip tensor would require a rotation to the local frame in
+  \code{axhm\_robin}.
+\item Stress formulation only (P$_N$--P$_{N-2}$).
+\item One core routine is patched; the patch has been tested with Nek5000 commit \code{ff73775}
+  (August 2026) and nekStab commit \code{1087559} (July 2026). If the anchor it looks for in
+  \code{axhmsf} changes in a later version, the script stops with an explicit message.
+\item The slip length is uniform on each wall. Patterned surfaces (alternating slip and no-slip
+  regions), or models of the gas--liquid interface, require a spatially varying \code{rbc} or a
+  different condition; \citet{picella2020} compare such models in a channel.
+\end{itemize}
+
+\bibliographystyle{unsrtnat}
+\bibliography{user_guide}
+\end{document}
