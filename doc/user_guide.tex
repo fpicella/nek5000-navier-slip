@@ -7,6 +7,7 @@
 \usepackage{listings}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks,linkcolor=black,citecolor=black,urlcolor=blue!50!black]{hyperref}
+\urlstyle{same}
 \lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces,frame=single,
   framesep=4pt,rulecolor=\color{black!30},xleftmargin=4pt,xrightmargin=4pt}
 \newcommand{\bu}{\bm{u}}
@@ -20,7 +21,9 @@
 \title{\textbf{nek5000-navier-slip}\\[4pt]
 \large An implicit Navier slip condition on curved walls for Nek5000\\User's guide, version 1.0.0}
 \author{Francesco Picella\\[2pt]
-\small Sorbonne Universit\'e, CNRS, Institut Jean Le Rond d'Alembert, F-75005 Paris, France}
+\small Sorbonne Universit\'e, CNRS, Institut Jean Le Rond d'Alembert, F-75005 Paris, France\\
+\small \href{mailto:francesco.picella@sorbonne-universite.fr}{francesco.picella@sorbonne-universite.fr}
+\quad\textperiodcentered\quad \url{https://francescopicella.com}}
 \date{November 2026}
 
 \begin{document}
@@ -36,6 +39,11 @@ extends it to walls of arbitrary shape, where the shear stress contains a curvat
 stability toolbox nekStab \citep{frantz2023}. The last sections summarise the verification, give
 the steps to use the code in a new case, and list its limitations.
 \end{abstract}
+
+\paragraph{Use of AI.} This document, and the scripts, tests and documentation of the repository,
+were prepared with the help of Anthropic's Claude Opus~5.5. The author designed the method,
+checked the derivations and every result against the exact solutions and the reference data, and
+takes full responsibility for the content.
 
 \tableofcontents
 

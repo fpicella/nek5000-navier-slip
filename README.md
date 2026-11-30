@@ -129,8 +129,10 @@ fields are not in the repository; the summary tables and figures are.
 
 BSD 3-Clause, see [`LICENSE`](LICENSE). Nek5000 itself is distributed under its own license.
 
-The case files, scripts and documentation were prepared with the help of an AI assistant
-(Claude, Anthropic).
+The case files, scripts, tests, documentation and user's guide were prepared with the help of
+Anthropic's Claude Opus 5.5.
+
+Contact: Francesco Picella, <francesco.picella@sorbonne-universite.fr>, <https://francescopicella.com>
 
 ## References
 
