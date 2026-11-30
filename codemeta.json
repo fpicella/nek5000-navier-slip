@@ -2,7 +2,7 @@
   "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
   "@type": "SoftwareSourceCode",
   "name": "nek5000-navier-slip",
-  "description": "An implicit Navier (partial-slip) boundary condition on curved walls for the spectral-element code Nek5000 and the stability toolbox nekStab: a Fortran user module plus a one-time patch of about 30 lines to core/subs1.f. Includes a 2D cylinder case, a nekStab case, a verification suite against exact solutions with automated tests, a comparison with Legendre, Lauga & Magnaudet (2009), and a user's guide.",
+  "description": "An implicit Navier (partial-slip) boundary condition on curved walls for the spectral-element code Nek5000 and the stability toolbox nekStab: a Fortran user module plus a one-time patch of about 30 lines to core/subs1.f. Includes a 2D cylinder case, a nekStab case, a verification suite against exact solutions with automated tests, a comparison with Legendre, Lauga & Magnaudet (2009), and a user's guide. The case files, scripts, tests, documentation and user's guide were prepared with the help of Anthropic's Claude Opus 5.5; the author designed the method, checked all results and takes full responsibility for the content.",
   "version": "1.0.0",
   "dateCreated": "2026-09-11",
   "datePublished": "2026-11-30",
@@ -10,17 +10,39 @@
   "codeRepository": "https://github.com/fpicella/nek5000-navier-slip",
   "url": "https://fpicella.github.io/nek5000-navier-slip/",
   "issueTracker": "https://github.com/fpicella/nek5000-navier-slip/issues",
-  "programmingLanguage": ["Fortran", "Python", "Shell"],
-  "softwareRequirements": ["Nek5000 (tested with commit ff73775)", "MPI", "gfortran", "Python 3 with NumPy"],
+  "programmingLanguage": [
+    "Fortran",
+    "Python",
+    "Shell"
+  ],
+  "softwareRequirements": [
+    "Nek5000 (tested with commit ff73775)",
+    "MPI",
+    "gfortran",
+    "Python 3 with NumPy"
+  ],
   "developmentStatus": "active",
-  "keywords": ["Nek5000", "nekStab", "spectral element method", "Navier slip", "partial slip", "superhydrophobic surfaces", "cylinder wake", "hydrodynamic stability"],
+  "keywords": [
+    "Nek5000",
+    "nekStab",
+    "spectral element method",
+    "Navier slip",
+    "partial slip",
+    "superhydrophobic surfaces",
+    "cylinder wake",
+    "hydrodynamic stability"
+  ],
   "author": [
     {
       "@type": "Person",
       "givenName": "Francesco",
       "familyName": "Picella",
       "email": "francesco.picella@sorbonne-universite.fr",
-      "affiliation": {"@type": "Organization", "name": "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert"}
+      "affiliation": {
+        "@type": "Organization",
+        "name": "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert"
+      },
+      "@id": "https://orcid.org/0000-0003-0630-1528"
     }
   ],
   "referencePublication": {

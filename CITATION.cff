@@ -1,7 +1,10 @@
 cff-version: 1.2.0
 message: >-
   If you use this code, please cite the archived version below and the article
-  given as preferred citation.
+  given as preferred citation. The case files, scripts, tests, documentation and
+  user's guide were prepared with the help of Anthropic's Claude Opus 5.5; the
+  author designed the method, checked all results and takes full responsibility
+  for the content.
 title: "nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls for Nek5000"
 type: software
 version: 1.0.0
@@ -20,7 +23,7 @@ authors:
   - family-names: Picella
     given-names: Francesco
     affiliation: "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0003-0630-1528"
 license: BSD-3-Clause
 keywords:
   - Nek5000

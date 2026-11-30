@@ -1,11 +1,12 @@
 {
   "title": "nek5000-navier-slip: an implicit Navier slip boundary condition on curved walls for Nek5000",
   "upload_type": "software",
-  "description": "<p>An implicit Navier (partial-slip) boundary condition for the spectral-element code Nek5000, exact on curved walls, in two and three dimensions. It consists of a Fortran module included by the user file and a patch of about 30 lines to core/subs1.f, applied once before compilation, which adds the slip friction to the velocity Helmholtz operator: any slip length runs with the time step of the no-slip case. The archive contains a ready-to-run 2D cylinder case, a nekStab-compatible version of the nekStab cylinder tutorial, a verification suite against exact solutions with automated tests, a user's guide with the mathematics of the implementation, and the full comparison with Legendre, Lauga &amp; Magnaudet (2009, J. Fluid Mech. 633, 437-447).</p>",
+  "description": "<p>An implicit Navier (partial-slip) boundary condition for the spectral-element code Nek5000, exact on curved walls, in two and three dimensions. It consists of a Fortran module included by the user file and a patch of about 30 lines to core/subs1.f, applied once before compilation, which adds the slip friction to the velocity Helmholtz operator: any slip length runs with the time step of the no-slip case. The archive contains a ready-to-run 2D cylinder case, a nekStab-compatible version of the nekStab cylinder tutorial, a verification suite against exact solutions with automated tests, a user's guide with the mathematics of the implementation, and the full comparison with Legendre, Lauga &amp; Magnaudet (2009, J. Fluid Mech. 633, 437-447).</p><p>The case files, scripts, tests, documentation and user&#39;s guide were prepared with the help of Anthropic&#39;s Claude Opus 5.5; the author designed the method, checked all results and takes full responsibility for the content.</p>",
   "creators": [
     {
       "name": "Picella, Francesco",
-      "affiliation": "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert"
+      "affiliation": "Sorbonne Université, CNRS, Institut Jean Le Rond d'Alembert",
+      "orcid": "0000-0003-0630-1528"
     }
   ],
   "license": "BSD-3-Clause",
@@ -27,5 +28,6 @@
       "scheme": "doi"
     }
   ],
-  "access_right": "open"
+  "access_right": "open",
+  "notes": "The case files, scripts, tests, documentation and user's guide were prepared with the help of Anthropic's Claude Opus 5.5; the author designed the method, checked all results and takes full responsibility for the content."
 }
