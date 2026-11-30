@@ -4,7 +4,8 @@
 \usepackage{newtxtext,newtxmath}
 \usepackage[margin=25mm]{geometry}
 \usepackage{amsmath,bm,booktabs,graphicx,xcolor,microtype}
-\usepackage{listings,placeins}
+\usepackage{listings,placeins,tikz}
+\usetikzlibrary{patterns,positioning,calc}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks,linkcolor=black,citecolor=black,urlcolor=blue!50!black]{hyperref}
 \urlstyle{same}
@@ -92,6 +93,16 @@ The term $-u_\theta/a$ comes from the curvature of the wall. It is part of the f
 condition \citep[eq.~2.2]{legendre2009}; the flat-wall formula $\bu_t=\lambda\,\partial\bu_t/\partial n$
 misses it, with an error of relative order $\lambda/a$ in the slip velocity.
 
+\begin{figure}[!htb]
+\centering
+\input{sketch_bc.tex}
+\caption{The Navier condition. (\textit{a}) Flat wall: the slip length $\lambda$ is the distance below
+the wall at which the linear extrapolation of the velocity profile vanishes; $u_s$ is the slip
+velocity. (\textit{b}) Curved wall (cylinder of radius $a$): no penetration along the normal $\bm{n}$
+and slip along the tangent $\bm{t}$; the tangential shear contains the curvature term
+$-u_\theta/a$.}\label{fig:sketchbc}
+\end{figure}
+
 %======================================================================
 \section{Weak formulation: the slip as a Robin term}\label{sec:weak}
 
@@ -146,6 +157,15 @@ where $w_i$ is the surface quadrature weight of wall node $i$ (the surface Jacob
 product of the one-dimensional GLL weights). Nek5000 stores these weights, face by face, in the
 array \code{area}. A node shared by two wall faces (an element corner in 2D, an edge in 3D) receives
 the sum of its weights on both faces, which is what the assembled integral requires.
+
+\begin{figure}[!htb]
+\centering
+\input{sketch_gll.tex}
+\caption{A spectral element on the slip wall ($N=4$). Filled circles: wall nodes, which carry the
+friction $R_i=(\mu/\lambda)w_i$ and on which the \code{shl} mask removes the normal component of the
+velocity; open circles: interior nodes, unaffected. A wall node shared by two elements receives the
+weight of each.}\label{fig:sketchgll}
+\end{figure}
 
 \subsection{No penetration on curved walls}
 
@@ -219,6 +239,15 @@ $R_i$ at every velocity node (zero away from the slip wall) and lives in a commo
 user module. The patch is idempotent (it does nothing on a patched tree) and inactive unless a case
 sets \code{ifrobin}, so unmodified cases run exactly as before. It is still advisable to keep a
 Nek5000 clone dedicated to slip cases.
+
+\begin{figure}[!htb]
+\centering
+\input{sketch_flow.tex}
+\caption{Where the code acts. Left: set-up, in the user routines of the \code{.usr} file (white boxes)
+and in Nek5000 (grey). Right: at each time step, the slip friction enters the matrix--vector product
+of the velocity Helmholtz solver through the routine added by the core patch (dark box), at every
+conjugate-gradient iteration.}\label{fig:sketchflow}
+\end{figure}
 
 \subsection{The slip module}
 

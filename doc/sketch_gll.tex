@@ -1,0 +1,35 @@
+% Sketch 2: one spectral element on the slip wall, GLL nodes, quadrature weights, normal mask
+\begin{tikzpicture}[>=stealth, line cap=round, scale=1.35]
+  \def\ri{3.0}\def\ro{4.6}\def\tA{62}\def\tB{118}
+  % wall (solid body) below the element
+  \fill[pattern=north east lines, pattern color=black!45] (\tA:\ri) arc (\tA:\tB:\ri) -- (\tB:\ri-0.3) arc (\tB:\tA:\ri-0.3) -- cycle;
+  % element edges
+  \draw[thick] (\tA:\ri) arc (\tA:\tB:\ri) -- (\tB:\ro) arc (\tB:\tA:\ro) -- cycle;
+  \draw[line width=1.6pt] (\tA:\ri) arc (\tA:\tB:\ri);
+  % GLL points for N = 4 on [-1,1]
+  \foreach \xi in {-1,-0.65465,0,0.65465,1} {
+    \pgfmathsetmacro{\th}{90+28*\xi}
+    \draw[black!25] (\th:\ri) -- (\th:\ro);
+    \foreach \eta in {-1,-0.65465,0,0.65465,1} {
+      \pgfmathsetmacro{\r}{(\ri+\ro)/2+(\ro-\ri)/2*\eta}
+      \ifdim \eta pt=-1pt
+        \fill (\th:\r) circle (2.2pt);
+      \else
+        \draw[black!60, fill=white] (\th:\r) circle (1.6pt);
+      \fi
+    }
+  }
+  \foreach \eta in {-0.65465,0,0.65465,1} {
+    \pgfmathsetmacro{\r}{(\ri+\ro)/2+(\ro-\ri)/2*\eta}
+    \draw[black!25] (\tA:\r) arc (\tA:\tB:\r);
+  }
+  % one wall node: normal, tangent, weight
+  \pgfmathsetmacro{\th}{90+28*0.65465}
+  \draw[->, thick] (\th:\ri) -- ++(\th:-0.9) node[below] {\small $\bm{n}_{\mathrm{out}}$};
+  \draw[->, thick, black!60] (\th:\ri) -- ++(\th-90:-0.8) node[left] {\small $\bm{t}$};
+  \node[below=6pt] at (90:\ri-0.3) {\small solid};
+  \node at (100:\ro-0.3) {\small fluid};
+  \node[right, align=left] at (25:\ri+0.2) {\small wall node $i$:\\ \small $R_i=(\mu/\lambda)\,w_i$};
+  \draw[->, black!50] (28:\ri+0.25) -- (\tA-1:\ri+0.03);
+  \node[align=center] at (90:\ro+0.55) {\small one spectral element, $N=4$};
+\end{tikzpicture}

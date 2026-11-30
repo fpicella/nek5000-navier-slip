@@ -1,0 +1,23 @@
+% Sketch 3: where the slip module and the core patch act
+\begin{tikzpicture}[>=stealth, node distance=0.45cm and 0.6cm,
+  box/.style={draw, rounded corners=2pt, align=left, inner sep=4pt, font=\small, text width=5.6cm},
+  core/.style={box, fill=black!8},
+  patch/.style={box, very thick, fill=black!20}]
+  \node[box] (u1) {\code{usrdat}: \code{nslip\_init}\\ Robin term off, \code{rbc} $=0$};
+  \node[box, below=of u1] (u2) {\code{usrdat2}: \code{nslip\_faces}\\ wall faces $\to$ \code{shl} (or \code{W} if $\lambda=0$), boundary ID};
+  \node[core, below=of u2] (m) {Nek5000 builds the masks:\\ normal velocity removed on \code{shl} nodes};
+  \node[box, below=of m] (u3) {\code{usrdat3}: \code{nslip\_coef}\\ \code{rbc} $=(\mu/\lambda)\,$\code{area} on wall nodes};
+  \draw[->] (u1) -- (u2); \draw[->] (u2) -- (m); \draw[->] (m) -- (u3);
+  % time loop on the right
+  \node[core, right=1.3cm of u1] (t1) {each time step: BDF/EXT (OIFS) right-hand side};
+  \node[core, below=of t1] (t2) {velocity Helmholtz solve, CG:\\ $(\beta_0\mathsf{B}/\Delta t+\mathsf{A}_\mu+\mathsf{R})\,\bm{u}=\bm{f}$};
+  \node[core, below=of t2] (t3) {\code{axhmsf}: $\bm{a}=(\beta_0\mathsf{B}/\Delta t+\mathsf{A}_\mu)\,\bm{u}$};
+  \node[patch, below=of t3] (t4) {\code{axhm\_robin} (core patch):\\ $\bm{a}\leftarrow\bm{a}+\code{rbc}\cdot\bm{u}$};
+  \node[box, below=of t4] (t5) {\code{userchk}: \code{nslip\_diag} (optional)\\ residual $\max|\bm{u}_t-2\lambda(\mathsf{S}\cdot\bm{n})_t|$};
+  \draw[->] (t1) -- (t2); \draw[->] (t2) -- (t3); \draw[->] (t3) -- (t4);
+  \draw[->] (t4.east) -- ++(0.35,0) |- (t2.east) node[pos=0.25, right, font=\footnotesize] {CG iter.};
+  \draw[->] (t4) -- (t5);
+  \draw[->] (u3.east) -- ++(0.6,0) |- (t1.west);
+  \node[font=\small\itshape, above=2pt of u1] {set-up (once)};
+  \node[font=\small\itshape, above=2pt of t1] {time loop};
+\end{tikzpicture}
