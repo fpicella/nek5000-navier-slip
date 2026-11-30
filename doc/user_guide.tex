@@ -4,7 +4,7 @@
 \usepackage{newtxtext,newtxmath}
 \usepackage[margin=25mm]{geometry}
 \usepackage{amsmath,bm,booktabs,graphicx,xcolor,microtype}
-\usepackage{listings}
+\usepackage{listings,placeins}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks,linkcolor=black,citecolor=black,urlcolor=blue!50!black]{hyperref}
 \urlstyle{same}
@@ -323,28 +323,126 @@ shear free & 13 & $3.6\times10^{-11}$ & $1.3\times10^{-9}$ & $1.5\times10^{-8}$ 
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{../verification/verif_convergence.png}
-\caption{Convergence to the exact solutions on the annulus: (a, b) $p$-refinement of the velocity
-error and of the force or torque on the inner cylinder; (c) $h$-refinement at $N=4$; (d) time-step
-refinement of the decay rate of flow (2).}\label{fig:verif}
+\includegraphics[width=\textwidth]{fig_verif.pdf}
+\caption{Convergence to the exact solutions on the annulus ($8\times2$ elements). (\textit{a}) Maximum
+velocity error and (\textit{b}) relative error of the force (flow 1) or torque (Couette flow 3) on the
+inner cylinder, against the polynomial order. (\textit{c}) Relative error of the decay rate of flow (2)
+against the time step, at $N=9$. The $h$-refinement at $N=4$ is in
+\code{verification/verif\_convergence.png}.}\label{fig:verif}
 \end{figure}
-
-\paragraph{Slip cylinder wakes.} \code{legendre2009/} reproduces the 122 simulations of
-\citet{legendre2009}, from $Re=5.5$ to $800$. At $Re=20$ the drag is $C_d=2.0314$ without slip
-(2.045 in \citet{dennis1970}) and $1.3286$ for a shear-free wall; the normalised drag
-$C_d(Kn)/C_d(0)$ agrees with their figure~2a to within 0.002 (0.005 at $Kn=1$), the separation
-boundary to within 2--4\,\%, and the shear-free drag to three digits. The critical slip length for
-the suppression of vortex shedding is lower than theirs at the largest Reynolds numbers (at
-$Re=800$, $Kn_c=0.31$ against 0.52); our results are mesh-converged, and the data needed to examine
-the difference are in the repository.
 
 \paragraph{Automated tests.} \code{tests/run\_tests.py} checks that the patch applies to an
 unmodified Nek5000 and is idempotent, rebuilds the verification case at $N=7$ and $9$, and compares six
 cases with the shipped results; an optional level reruns the cylinder at $Re=20$, $Kn=0.1$, which
 must give $C_d=1.9201$. The first two levels run in GitHub Actions on every push.
 
+\FloatBarrier
+%======================================================================
+\section{Validation: the wake of a slip cylinder}\label{sec:valid}
+
+The second test is physical: the two-dimensional flow past a circular cylinder of radius $a$ with a
+uniform slip length, studied by \citet{legendre2009} with a finite-volume code. We repeated their
+122 simulations, from $Re=Ud/\nu=5.5$ to $800$ ($d=2a$) and from no slip to shear free. All the data,
+scripts and figures are in \code{legendre2009/}; figures~\ref{fig:re20}--\ref{fig:regimes} are
+redrawn from the shipped tables by \code{doc/make\_figures.py}.
+
+\subsection{Method}
+
+\paragraph{Case.} \code{cylinder2d/}, unchanged apart from $Re$ and $Kn$. The mesh is a polar O-grid of
+1040 elements (40 sectors, 26 rings with exact circular arcs, geometrically stretched from a first ring
+$0.08\,d$ thick to an outer circle at $r=40a$), at polynomial order $N=7$. The outer circle is a
+uniform inflow for $x<0$ and a traction-free outflow for $x>0$; the cylinder faces carry the Navier
+condition. Time integration is BDF2 with OIFS for the advection, $\Delta t=5\times10^{-3}$, the
+same at every $Kn$.
+
+\paragraph{Diagnostics.} The forces are integrated on the wall at each diagnostic step:
+$C_d=F_x/(\tfrac12\rho U^2 d)$, split into its pressure and viscous parts, and $C_L=F_y/(\tfrac12\rho
+U^2 d)$. Steady runs stop when $\max|\partial\bu/\partial t|<10^{-6}$; unsteady runs are started with a
+small transverse-velocity perturbation behind the cylinder and integrated to a saturated state, over
+whose last window (at most 100 time units) the mean drag, the lift amplitude and the Strouhal number
+(from the zero crossings of $C_L$) are measured. Following \citet{legendre2009}, the drag is normalised
+by its no-slip and shear-free values at the same $Re$,
+\begin{equation}
+  C_d^*(Kn)=\frac{C_d(Kn)-C_d^\infty}{C_d^0-C_d^\infty}.
+\end{equation}
+
+\paragraph{Boundaries.} \emph{Separation}: for steady flows, the boundary layer separates when the wall
+vorticity at the rear stagnation point changes sign; the critical $Kn$ is the zero of its slope
+$\partial\omega_w/\partial\theta$ at $\theta=0$, interpolated between the two bracketing runs.
+\emph{Vortex shedding}: the critical $Kn_c$ is the zero of the growth rate of the lift envelope,
+interpolated between the last shedding and the first decaying run; when the rate is too small to be
+measured, the zero of the squared saturated lift amplitude is used instead (supercritical onset,
+checked by restarts from the shedding state, which decay: no hysteresis was found).
+
+\paragraph{Reference data.} The curves and points of \citet{legendre2009} were extracted from the vector
+data of their figures (scripts in \code{legendre2009/scripts/}), not digitised by hand.
+
+\paragraph{Resolution.} At $Re=20$, refining the mesh to 1904 elements changes $C_d$ by less than
+$10^{-6}$ (figure~\ref{fig:re20}a). At $Re=800$, the most demanding case, two runs on the refined mesh
+confirm the shedding threshold.
+
+\subsection{Results}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{fig_re20.pdf}
+\caption{Steady flow at $Re=20$. (\textit{a}) Normalised drag against the slip length: open circles,
+\citet[figure~2\textit{a}]{legendre2009}; squares and line, this work; crosses, refined mesh.
+(\textit{b}) Drag coefficient (solid) and its pressure (dashed) and viscous (dotted) parts; the
+horizontal dash-dotted lines are the no-slip and shear-free values.}\label{fig:re20}
+\end{figure}
+
+\paragraph{Drag at $Re=20$.} Without slip $C_d=2.0314$, against 2.045 in \citet{dennis1970}; for a
+shear-free wall $C_d=1.3286$. The normalised drag agrees with \citet{legendre2009} to within 0.002 at
+all $Kn$ (0.005 at $Kn=1$; figure~\ref{fig:re20}\textit{a}). Slip lowers the pressure and viscous drag
+in similar proportions (figure~\ref{fig:re20}\textit{b}): at $Kn=1$ the drag is 24\,\% below its
+no-slip value, and most of the reduction occurs for $0.1<Kn<2$.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{fig_drag_all.pdf}
+\caption{Normalised drag (time-averaged for shedding flows) against $Kn$, from $Re=20$ to $800$: open
+circles, \citet[figure~2\textit{a}]{legendre2009}; squares and line, this work.}\label{fig:dragall}
+\end{figure}
+
+\paragraph{Drag from $Re=20$ to $800$.} The agreement extends to the whole range of
+figure~\ref{fig:dragall}, both in steady and in shedding flows; the largest differences, 0.03--0.04
+in $C_d^*$, occur at $Kn=0.05$--$0.1$ for $Re=50$, 500 and 800; elsewhere they are below 0.015.
+The shear-free drag agrees with theirs to three digits at every $Re$.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_regimes.pdf}
+\caption{Flow regimes in the $(Kn,Re)$ plane. Lines: separation (solid) and vortex-shedding (dashed)
+boundaries of \citet[figure~1]{legendre2009}. Symbols, this work: separation (open squares) and onset
+of shedding (filled triangles; the bars show the bracketing runs).}\label{fig:regimes}
+\end{figure}
+
+\paragraph{Regimes.} The separation boundary agrees with \citet{legendre2009} to within 2--4\,\% at all
+$Re$, including the bend at large $Re$ where the critical slip decreases again
+(figure~\ref{fig:regimes}). Without slip we find separation at $Re=6.28$ and the onset of shedding at
+$Re=46.7$, within the range of the literature. The critical slip for the suppression of vortex
+shedding, however, is lower than theirs:
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+$Re$ & 50 & 100 & 200 & 500 & 800\\
+\midrule
+$Kn_c$, this work & 0.052 & 0.33 & 0.42 & 0.36 & 0.31\\
+$Kn_c$, \citet{legendre2009} & 0.08 & 0.36 & 0.47 & 0.50 & 0.52\\
+\bottomrule
+\end{tabular}
+\end{center}
+The difference is small up to $Re=200$ and grows at larger $Re$, where our threshold decreases with
+$Re$ while theirs keeps increasing. Our values are mesh-converged at $Re=800$, no hysteresis was found, and the
+linear stability of the base flow computed with nekStab gives the same thresholds (0.052, 0.33, 0.42,
+0.38 and 0.34, all inside the brackets of the simulations). Their no-slip $C_d$,
+$C_L$ and $St$ at $Re\ge500$ are 4--18\,\% below ours, which may point to their resolution, but the
+discrepancy is not settled. The per-run data are in \code{legendre2009/data/legendre\_campaign.txt}.
+
+\FloatBarrier
 %======================================================================
 \section{Limitations}\label{sec:limits}
 
