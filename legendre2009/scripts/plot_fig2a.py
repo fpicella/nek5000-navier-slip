@@ -7,6 +7,7 @@ Usage: plot_fig2a.py [RUNS_DIR, default ../runs]  -> ../data/re20_sweep.dat, ../
 """
 import sys, glob, os, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import plotstyle  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # legendre2009/
 DATA, FIGS = os.path.join(HERE, 'data'), os.path.join(HERE, 'figures')

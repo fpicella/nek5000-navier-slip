@@ -68,6 +68,13 @@ case 3 = circular Couette, Kn = 1 (steady Navier-Stokes)
      1    11  9.309e-12  3.933e-12  6.460e-14  9.750e-08  3.376e-08
      1    12  1.459e-12  6.069e-13  1.253e-14  1.886e-08  6.528e-09
      1    13  2.754e-13  9.691e-14  5.762e-14  3.615e-09  1.255e-09
+case 1 with solver tolerances 1e-14 (instead of 1e-12 velocity, 1e-11 pressure)
+     0    11  2.865e-08  7.029e-09  1.068e-15  1.124e-07  0.000e+00
+     0    12  8.988e-09  4.124e-09  1.322e-15  5.000e-06  0.000e+00
+     0    13  8.047e-08  2.760e-08  4.436e-16  3.192e-05  0.000e+00
+     1    11  8.546e-09  2.630e-09  4.173e-10  2.689e-07  7.709e-07
+     1    12  5.022e-09  2.311e-09  5.022e-09  5.148e-06  7.479e-07
+     1    13  4.663e-08  1.624e-08  2.390e-08  3.244e-05  3.190e-06
 
 h-refinement at N = 4, case 1 (element size h = (R-a)/nr, ntheta = 4 nr)
    Kn   ntheta  err_inf     order   err_L2      order   relF        order

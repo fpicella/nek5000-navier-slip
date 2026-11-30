@@ -8,7 +8,9 @@ legendre_fig4_curves.dat (digitize_fig3.py, digitize_fig4.py).
 Outputs: legendre_fig1_lsa.png, legendre_fig3.png, legendre_fig4.png,
 legendre_fig134_summary.txt"""
 import os, re, glob, numpy as np
+import os, sys
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import plotstyle  # noqa: E402
 
 import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # legendre2009/

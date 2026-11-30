@@ -5,6 +5,7 @@ units), compared with Legendre et al. (2009) fig 2a, 2b and 3 (Re = 100
 diamonds, Knc = 0.38).  Writes re100_sweep.dat and re100_vs_legendre.png."""
 import glob, os, sys, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import plotstyle  # noqa: E402
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # legendre2009/
 DATA, FIGS = os.path.join(HERE, 'data'), os.path.join(HERE, 'figures')
 runs = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'runs')

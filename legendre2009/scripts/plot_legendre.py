@@ -9,6 +9,7 @@ Separation: sign of the slope cw of the wall vorticity at the rear stagnation
 point (steady runs).  Shedding: sign of the growth rate of the lift envelope."""
 import glob, os, re, sys, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import plotstyle  # noqa: E402
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # legendre2009/
 DATA, FIGS = os.path.join(HERE, 'data'), os.path.join(HERE, 'figures')
 runs = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'runs')
@@ -201,9 +202,9 @@ for i, (d, title) in enumerate(sel):
     if not fs: ax[i].axis('off'); continue
     v = np.vstack([np.loadtxt(f, ndmin=2) for f in fs])
     m = (v[:, 0] < 10.5) & (np.abs(v[:, 1]) < 2.5)
-    ax[i].tricontourf(v[m, 0], v[m, 1], np.clip(v[m, 2], -4.99, 4.99), levels=np.linspace(-5, 5, 41), cmap='RdBu_r')
+    ax[i].tricontourf(v[m, 0], v[m, 1], np.clip(v[m, 2], -4.99, 4.99), levels=np.linspace(-5, 5, 41), cmap='viridis')
     ax[i].add_patch(plt.Circle((0, 0), 0.5, color='0.4'))
     ax[i].set(aspect='equal', xlim=(-1, 10.5), ylim=(-2.5, 2.5), title=title); ax[i].set_xticks([]); ax[i].set_yticks([])
-fig.suptitle('Vorticity (red positive, colour range $\\pm 5 U/D$) at the end of the runs, as in the insets of Legendre et al. fig. 1', fontsize=11)
+fig.suptitle('Vorticity (yellow positive, colour range $\\pm 5 U/D$) at the end of the runs, as in the insets of Legendre et al. fig. 1', fontsize=11)
 fig.tight_layout(); fig.savefig(os.path.join(FIGS, 'legendre_fig1_insets.png'), dpi=120)
 open(os.path.join(DATA, 'legendre_campaign.txt'), 'w').write('\n'.join(OUT) + '\n')

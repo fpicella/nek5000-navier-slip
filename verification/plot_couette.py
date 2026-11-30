@@ -10,6 +10,7 @@ u_th = A r + B/r with u_th = lambda (du_th/dr - u_th/r) at r = a.
 (d) Kn = 1: error against the exact solution versus polynomial order"""
 import glob, os, sys, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import plotstyle  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 runs = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'data')
 a, R, om = 0.5, 1.5, 1.0
@@ -40,10 +41,10 @@ fig, ax = plt.subplots(2, 2, figsize=(12, 9)); ax = ax.ravel()
 rr = np.linspace(a, R, 200)
 for i, kn in enumerate((0.0, 0.1, 1.0, -1.0)):
     c = 'C%d' % i
-    ax[0].plot(rr, uth(kn, rr), '-', color=c, lw=1.5, label=lab(kn))
+    ax[0].plot(rr, uth(kn, rr), ('-', '--', '-.', ':')[i], color=c, lw=1.5, label=lab(kn))
     d = nek(kn)
     if d is not None:
-        ax[0].plot(d[0][::3], d[1][::3], 'o', color=c, ms=3.5, mfc='none')
+        ax[0].plot(d[0][::3], d[1][::3], 'osv^'[i], color=c, ms=3.5, mfc='none')
 ax[0].plot([], [], 'k-', label='exact solution')
 ax[0].plot([], [], 'ko', mfc='none', ms=4, label='Nek5000, N = 7')
 ax[0].set(xlabel='r   (inner cylinder r = 0.5, outer cylinder r = 1.5)', ylabel=r'azimuthal velocity $u_\theta$',

@@ -82,15 +82,10 @@ def level0(nek):
     shutil.copy(os.path.join(VER, 'plot_verif.py'), tmp)
     r = subprocess.run([sys.executable, 'plot_verif.py', os.path.join(VER, 'data')],
                        cwd=tmp, capture_output=True, text=True,
-                       env=dict(os.environ, MPLBACKEND='Agg'))
+                       env=dict(os.environ, MPLBACKEND='Agg', PYTHONPATH=ROOT, NO_TEX='1'))
     new = os.path.join(tmp, 'verif_results.txt')
-    # the shipped table predates the p1tight_* runs: drop their block (7 lines)
-    lines = open(new).read().split('\n') if os.path.exists(new) else []
-    i = next((k for k, l in enumerate(lines) if l.startswith('case 1 with solver tol')), None)
-    if i is not None:
-        del lines[i:i + 7]
-    check(r.returncode == 0 and
-          '\n'.join(lines) == open(os.path.join(VER, 'verif_results.txt')).read(),
+    check(r.returncode == 0 and os.path.exists(new) and
+          open(new).read() == open(os.path.join(VER, 'verif_results.txt')).read(),
           'plot_verif.py reproduces verif_results.txt from verification/data')
     shutil.rmtree(tmp)
 

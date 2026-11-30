@@ -5,6 +5,7 @@ repository; pass runs/ after running make_runs.py; see make_runs.py for the
 run families).  Writes verif_results.txt and verif_convergence.png."""
 import glob, os, sys, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import plotstyle  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 runs = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'data')
 S = {}
@@ -30,8 +31,9 @@ for i, kn in enumerate((0.0, 0.1, 1.0, 10.0, -1.0)):
             s = S[k]; Ns.append(N); e.append(s[6]); q.append(s[9]); r.append(s[10])
             P('%6g  %4d  %.3e  %.3e  %.3e  %.3e  %.3e' % (kn, N, s[6], s[7], s[8], s[9], s[10]))
     if Ns:
-        ax[0, 0].semilogy(Ns, e, 'o-', color='C%d' % i, label='case 1, ' + lab[kn])
-        ax[0, 1].semilogy(Ns, q, 'o-', color='C%d' % i, label='force, ' + lab[kn])
+        m = 'osv^D'[i] + ('-', '--', '-.', ':', '-')[i]
+        ax[0, 0].semilogy(Ns, e, m, color='C%d' % i, label='case 1, ' + lab[kn])
+        ax[0, 1].semilogy(Ns, q, m, color='C%d' % i, label='force, ' + lab[kn])
 Ns, e, q = [], [], []
 P('case 3 = circular Couette, Kn = 1 (steady Navier-Stokes)')
 for N in range(3, 14):
@@ -71,7 +73,7 @@ for i, kn in enumerate((0.0, 0.1, 1.0, -1.0)):
         P('%6g  %5d  %.3e  %s   %.3e  %s   %.3e  %s' % (kn, int(round(4/h[j])), e[j], o(e), e2[j], o(e2), q[j], o(q)))
     if h:
         c = 'C%d' % {0.0: 0, 0.1: 1, 1.0: 2, -1.0: 4}[kn]
-        ax[1, 0].loglog(h, e, 'o-', color=c, label='max error, ' + lab[kn])
+        ax[1, 0].loglog(h, e, 'osvD'[i] + '-', color=c, label='max error, ' + lab[kn])
         ax[1, 0].loglog(h, e2, 's--', color=c, mfc='none', label='L2 error, ' + lab[kn])
 if S.get('h1_kn1_nt8') is not None:
     hh = np.array([0.5, 0.0625])
@@ -92,7 +94,7 @@ for i, (tag, name) in enumerate((('bdf2oifs', 'BDF2 + OIFS (production)'), ('bdf
             o = ('%6.2f' % (np.log(er[-2]/er[-1])/np.log(dts[-2]/dts[-1]))) if len(er) > 1 else '     -'
             P('   %-10s %.5f  %.14f  %.3e  %s   %.3e' % (tag, s[4], s[11], er[-1], o, s[6]))
     if dts:
-        ax[1, 1].loglog(dts, er, 'o-', color='C%d' % i, label=name)
+        ax[1, 1].loglog(dts, er, ('o-', 's--', '^-')[i], color='C%d' % i, mfc='none' if i == 1 else None, label=name)
 k0 = S.get('t2_bdf2_dt0')
 if k0 is not None:
     P('   exact sigma = nu k^2 = %.14f' % k0[12])
